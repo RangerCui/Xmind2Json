@@ -116,7 +116,7 @@ end
 bundle exec rspec
 bundle exec rake
 gem build xmind_to_json.gemspec
-gem install ./xmind_to_json-0.1.0.gem --local --no-document
+gem install ./xmind_to_json-*.gem --local --no-document
 ruby -rxmind_to_json -e 'puts XmindToJson::VERSION'
 ```
 
