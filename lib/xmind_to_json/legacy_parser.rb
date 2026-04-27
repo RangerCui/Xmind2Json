@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'rexml/document'
+require 'strscan'
 require 'xmind_to_json/errors'
 
 module XmindToJson
@@ -12,7 +13,7 @@ module XmindToJson
     # @param content_xml [String] raw content.xml string
     # @return [Array<Hash>] array of sheet hashes, structured identically to Zen format
     def self.parse(content_xml)
-      if content_xml.to_s.match?(/<!DOCTYPE/i)
+      if doctype_declaration?(content_xml)
         raise ParseError, 'DOCTYPE declarations are not supported in content.xml'
       end
 
@@ -39,6 +40,26 @@ module XmindToJson
 
     class << self
       private
+
+      def doctype_declaration?(content_xml)
+        scanner = StringScanner.new(content_xml.to_s)
+
+        until scanner.eos?
+          if scanner.scan(/<!--/)
+            break unless scanner.skip_until(/-->/m)
+          elsif scanner.scan(/<!\[CDATA\[/)
+            break unless scanner.skip_until(/\]\]>/m)
+          elsif scanner.scan(/<\?/)
+            break unless scanner.skip_until(/\?>/m)
+          elsif scanner.scan(/<!DOCTYPE\b/i)
+            return true
+          else
+            scanner.getch
+          end
+        end
+
+        false
+      end
 
       def xml_security_runtime_error?(error)
         message = error.message.to_s.downcase

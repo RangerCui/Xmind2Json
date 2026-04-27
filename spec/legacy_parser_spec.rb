@@ -368,6 +368,29 @@ RSpec.describe XmindToJson::LegacyParser do
           .to raise_error(XmindToJson::ParseError, /DOCTYPE declarations are not supported/)
       end
 
+      it 'parses successfully when <!DOCTYPE appears only in escaped text, comments, or CDATA' do
+        xml = <<~XML
+          <?xml version="1.0" encoding="UTF-8"?>
+          <xmap-content xmlns="urn:xmind:xmap:xmlns:content:2.0" version="2.0">
+            <!-- <!DOCTYPE harmless comment --> 
+            <sheet id="s1">
+              <topic id="t1">
+                <title>Escaped &lt;!DOCTYPE text</title>
+                <notes>
+                  <html><![CDATA[<!DOCTYPE harmless cdata>]]></html>
+                </notes>
+              </topic>
+              <title>Sheet</title>
+            </sheet>
+          </xmap-content>
+        XML
+
+        sheet = described_class.parse(xml).first
+
+        expect(sheet['rootTopic']['title']).to eq('Escaped <!DOCTYPE text')
+        expect(sheet['rootTopic']['notes']['html']['content']).to eq('<!DOCTYPE harmless cdata>')
+      end
+
       it 'raises ParseError when no sheet elements are found' do
         xml = '<?xml version="1.0"?><xmap-content/>'
         expect { described_class.parse(xml) }
