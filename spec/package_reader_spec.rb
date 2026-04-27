@@ -2,6 +2,7 @@
 
 require 'json'
 require 'pathname'
+require 'stringio'
 require 'tmpdir'
 require 'fileutils'
 require 'zip'
@@ -79,6 +80,21 @@ RSpec.describe XmindToJson::PackageReader do
       expect(package.entry_name).to eq('content.json')
     end
 
+    it 'ignores thumbnail assets when selecting content entries' do
+      path = create_xmind_with_entries(
+        File.join(tmpdir, 'with-thumbnails.xmind'),
+        'Thumbnails/thumbnail.png' => 'png-bytes',
+        'content.json' => JSON.generate(zen_simple_sheets),
+        'resources/icon.svg' => '<svg />'
+      )
+
+      package = described_class.read(path)
+
+      expect(package.format).to eq(:zen)
+      expect(package.entry_name).to eq('content.json')
+      expect(package.entries).to include('Thumbnails/thumbnail.png')
+    end
+
     it 'accepts Pathname sources' do
       path = create_zen_xmind(File.join(tmpdir, 'pathname.xmind'), zen_simple_sheets)
 
@@ -96,12 +112,37 @@ RSpec.describe XmindToJson::PackageReader do
       end
     end
 
+    it 'accepts StringIO sources' do
+      path = create_zen_xmind(File.join(tmpdir, 'string-io.xmind'), zen_simple_sheets)
+      payload = File.binread(path)
+
+      package = described_class.read(StringIO.new(payload))
+
+      expect(package.format).to eq(:zen)
+      expect(package.entry_name).to eq('content.json')
+    end
+
     it 'accepts upload-like sources that respond to read' do
       path = create_zen_xmind(File.join(tmpdir, 'upload.xmind'), zen_simple_sheets)
 
       package = described_class.read(upload_like(path))
 
       expect(package.format).to eq(:zen)
+    end
+
+    it 'raises EncryptedFileError when selected content entry is encrypted' do
+      entry = instance_double(
+        Zip::Entry,
+        name: 'content.json',
+        directory?: false,
+        encrypted?: true
+      )
+      zip_file = instance_double(Zip::File, entries: [entry])
+      reader = described_class.new('unused')
+      allow(reader).to receive(:open_zip).and_yield(zip_file)
+
+      expect { reader.read }
+        .to raise_error(XmindToJson::EncryptedFileError, /Encrypted XMind content is not supported/)
     end
 
     it 'raises FileNotFoundError for missing files' do
