@@ -12,6 +12,10 @@ module XmindToJson
     # @param content_xml [String] raw content.xml string
     # @return [Array<Hash>] array of sheet hashes, structured identically to Zen format
     def self.parse(content_xml)
+      if content_xml.to_s.match?(/<!DOCTYPE/i)
+        raise ParseError, 'DOCTYPE declarations are not supported in content.xml'
+      end
+
       doc = REXML::Document.new(content_xml)
       root = doc.root
 
@@ -25,10 +29,21 @@ module XmindToJson
       sheets
     rescue REXML::ParseException => e
       raise ParseError, "XML parse failed: #{e.message}"
+    rescue RuntimeError => e
+      if xml_security_runtime_error?(e)
+        raise ParseError, "XML parse failed: #{e.message}"
+      end
+
+      raise
     end
 
     class << self
       private
+
+      def xml_security_runtime_error?(error)
+        message = error.message.to_s.downcase
+        message.include?('entity expansion') || message.include?('doctype')
+      end
 
       def parse_sheet(sheet_el)
         result = compact_hash(

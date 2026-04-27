@@ -350,6 +350,24 @@ RSpec.describe XmindToJson::LegacyParser do
           .to raise_error(XmindToJson::ParseError)
       end
 
+      it 'raises ParseError for XML with DOCTYPE/entity declarations' do
+        xml = <<~XML
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE xmap-content [
+            <!ENTITY xxe "bad">
+          ]>
+          <xmap-content xmlns="urn:xmind:xmap:xmlns:content:2.0" version="2.0">
+            <sheet id="s1">
+              <topic id="t1"><title>&xxe;</title></topic>
+              <title>Sheet</title>
+            </sheet>
+          </xmap-content>
+        XML
+
+        expect { described_class.parse(xml) }
+          .to raise_error(XmindToJson::ParseError, /DOCTYPE declarations are not supported/)
+      end
+
       it 'raises ParseError when no sheet elements are found' do
         xml = '<?xml version="1.0"?><xmap-content/>'
         expect { described_class.parse(xml) }
