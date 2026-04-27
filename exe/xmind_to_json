@@ -1,6 +1,11 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-require 'xmind_to_json/cli'
+begin
+  require 'xmind_to_json/cli'
+rescue LoadError
+  $LOAD_PATH.unshift(File.expand_path('../lib', __dir__))
+  require 'xmind_to_json/cli'
+end
 
 exit XmindToJson::CLI.start(ARGV)

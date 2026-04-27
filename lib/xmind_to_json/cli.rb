@@ -30,9 +30,13 @@ module XmindToJson
         stderr.puts(option_parser)
         return 1
       end
+      return unexpected_arguments_error if argv.any?
 
       stdout.puts(XmindToJson.parse(path, pretty: !compact))
       0
+    rescue OptionParser::ParseError => e
+      print_error_with_usage(e.message)
+      1
     rescue XmindToJson::Error, ArgumentError => e
       stderr.puts("Error: #{e.message}")
       1
@@ -67,6 +71,16 @@ module XmindToJson
     def print_help
       stdout.puts(option_parser)
       0
+    end
+
+    def unexpected_arguments_error
+      print_error_with_usage("unexpected arguments: #{argv.join(' ')}")
+      1
+    end
+
+    def print_error_with_usage(message)
+      stderr.puts("Error: #{message}")
+      stderr.puts(option_parser)
     end
   end
 end

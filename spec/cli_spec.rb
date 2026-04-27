@@ -28,7 +28,8 @@ RSpec.describe 'CLI' do
 
     expect(status.exitstatus).to eq(0)
     expect(stderr).to eq('')
-    expect(stdout).to include("\n")
+    expect(stdout.lines.length).to be > 2
+    expect(stdout).to include('  "id"')
     expect(JSON.parse(stdout).first['title']).to eq('Sheet 1')
   end
 
@@ -67,5 +68,26 @@ RSpec.describe 'CLI' do
     expect(status.exitstatus).to eq(1)
     expect(stdout).to eq('')
     expect(stderr).to include('Error:')
+  end
+
+  it 'returns non-zero for invalid option without backtrace' do
+    stdout, stderr, status = run_cli('--bogus')
+
+    expect(status.exitstatus).to eq(1)
+    expect(stdout).to eq('')
+    expect(stderr).to include('Error:')
+    expect(stderr).to include('Usage: xmind_to_json [options] FILE')
+    expect(stderr).not_to include(':in `')
+  end
+
+  it 'returns non-zero for extra positional args' do
+    path = create_zen_xmind(File.join(tmpdir, 'extra.xmind'), zen_simple_sheets)
+
+    stdout, stderr, status = run_cli(path, 'unexpected')
+
+    expect(status.exitstatus).to eq(1)
+    expect(stdout).to eq('')
+    expect(stderr).to include('Error: unexpected arguments: unexpected')
+    expect(stderr).to include('Usage: xmind_to_json [options] FILE')
   end
 end
