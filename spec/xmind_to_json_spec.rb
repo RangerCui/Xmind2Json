@@ -42,6 +42,28 @@ RSpec.describe XmindToJson do
     end
   end
 
+  describe 'semantic wrappers' do
+    it 'parse_file returns JSON' do
+      path = create_zen_xmind(File.join(tmpdir, 'file.xmind'), zen_simple_sheets)
+
+      expect(JSON.parse(described_class.parse_file(path)).first['title']).to eq('Sheet 1')
+    end
+
+    it 'parse_io returns JSON' do
+      path = create_zen_xmind(File.join(tmpdir, 'io.xmind'), zen_simple_sheets)
+
+      File.open(path, 'rb') do |file|
+        expect(JSON.parse(described_class.parse_io(file)).first['title']).to eq('Sheet 1')
+      end
+    end
+
+    it 'parse_upload returns JSON' do
+      path = create_zen_xmind(File.join(tmpdir, 'upload.xmind'), zen_simple_sheets)
+
+      expect(JSON.parse(described_class.parse_upload(upload_like(path))).first['title']).to eq('Sheet 1')
+    end
+  end
+
   describe '.detect_version' do
     it 'detects modern XMind JSON packages' do
       path = create_zen_xmind(File.join(tmpdir, 'zen.xmind'), zen_simple_sheets)
