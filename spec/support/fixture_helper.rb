@@ -259,6 +259,30 @@ module FixtureHelper
 
   # -- Error scenario fixtures --
 
+  def create_xmind_with_entries(path, entries)
+    Zip::OutputStream.open(path) do |zos|
+      entries.each do |name, content|
+        zos.put_next_entry(name)
+        zos.write(content)
+      end
+    end
+    path
+  end
+
+  def upload_like(path)
+    payload = File.binread(path)
+
+    Struct.new(:payload) do
+      def read
+        payload
+      end
+
+      def rewind
+        nil
+      end
+    end.new(payload)
+  end
+
   def create_empty_zip(path)
     Zip::OutputStream.open(path) do |zos|
       zos.put_next_entry('dummy.txt')
