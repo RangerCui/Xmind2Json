@@ -24,25 +24,19 @@ Gem::Specification.new do |spec|
   }
 
   spec.files = Dir.chdir(__dir__) do
-    files = `git ls-files -z`.split("\x0")
-    if files.empty?
-      patterns = [
-        'lib/**/*',
-        'exe/*',
-        'README*',
-        'LICENSE*',
-        'Gemfile',
-        'Rakefile',
-        'xmind_to_json.gemspec'
-      ]
-      files = patterns.flat_map { |pattern| Dir.glob(pattern) }
-      files = files.select { |path| File.file?(path) }
-      files.uniq!
-    end
-
-    files.reject do |f|
-      f.match(%r{\A(?:spec|features|tmp|\.github)/}) || f.end_with?('.gem')
-    end
+    patterns = [
+      'CODE_OF_CONDUCT.md',
+      'Gemfile',
+      'LICENSE*',
+      'README*',
+      'Rakefile',
+      'exe/*',
+      'lib/**/*.rb',
+      'xmind_to_json.gemspec'
+    ]
+    files = patterns.flat_map { |pattern| Dir.glob(pattern) }
+    files.select! { |path| File.file?(path) }
+    files.uniq
   end
   spec.bindir        = 'exe'
   spec.executables   = %w[xmind_to_json xmind2json]
