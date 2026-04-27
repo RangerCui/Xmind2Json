@@ -1,7 +1,6 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-require 'xmind_to_json'
+require 'xmind_to_json/cli'
 
-$stderr.puts('xmind_to_json CLI is not implemented yet')
-exit(1)
+exit XmindToJson::CLI.start(ARGV)
