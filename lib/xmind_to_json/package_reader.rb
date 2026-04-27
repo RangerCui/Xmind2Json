@@ -56,7 +56,11 @@ module XmindToJson
     def read_entry(entry)
       entry.get_input_stream.read
     rescue Zip::Error => e
-      raise EncryptedFileError, "Cannot read XMind content entry #{entry.name}: #{e.message}"
+      if encrypted_entry?(entry)
+        raise EncryptedFileError, "Cannot read encrypted XMind content entry #{entry.name}: #{e.message}"
+      end
+
+      raise InvalidFormatError, "Cannot read XMind content entry #{entry.name}: #{e.message}"
     end
 
     def open_zip
@@ -71,8 +75,7 @@ module XmindToJson
     def open_path(path)
       raise FileNotFoundError, "File not found: #{path}" unless File.exist?(path)
 
-      payload = File.binread(path)
-      with_zip_buffer(payload) { |zip_file| yield zip_file }
+      Zip::File.open(path) { |zip_file| yield zip_file }
     rescue Zip::Error => e
       raise InvalidFormatError, "Cannot open as ZIP: #{e.message}"
     end
@@ -83,18 +86,30 @@ module XmindToJson
       end
 
       io.rewind if io.respond_to?(:rewind)
-      payload = io.read.to_s
-      with_zip_buffer(payload) { |zip_file| yield zip_file }
+      if zip_buffer_compatible?(io)
+        with_open_buffer(io) { |zip_file| yield zip_file }
+      else
+        payload = io.read.to_s
+        with_open_buffer(StringIO.new(payload)) { |zip_file| yield zip_file }
+      end
     rescue Zip::Error => e
       raise InvalidFormatError, "Cannot open as ZIP: #{e.message}"
     end
 
-    def with_zip_buffer(payload)
+    def with_open_buffer(io)
       result = nil
-      Zip::File.open_buffer(StringIO.new(payload)) do |zip_file|
+      Zip::File.open_buffer(io) do |zip_file|
         result = yield zip_file
       end
       result
+    end
+
+    def zip_buffer_compatible?(io)
+      Zip::File::IO_METHODS.all? { |method| io.respond_to?(method) }
+    end
+
+    def encrypted_entry?(entry)
+      entry.respond_to?(:encrypted?) && entry.encrypted?
     end
   end
 end
