@@ -27,7 +27,7 @@ module XmindToJson
         entries = zip_file.entries.reject(&:directory?)
         entry, format = locate_content(entries)
         raise InvalidFormatError, "Neither #{CONTENT_JSON} nor #{CONTENT_XML} found in XMind file" unless entry
-        raise EncryptedFileError, "Encrypted XMind content is not supported: #{entry.name}" if entry.encrypted?
+        raise EncryptedFileError, "Encrypted XMind content is not supported: #{entry.name}" if encrypted_entry?(entry)
 
         Package.new(format, read_entry(entry), entry.name, entries.map(&:name))
       end
@@ -109,7 +109,13 @@ module XmindToJson
     end
 
     def encrypted_entry?(entry)
-      entry.respond_to?(:encrypted?) && entry.encrypted?
+      return entry.encrypted? if entry.respond_to?(:encrypted?)
+
+      if entry.respond_to?(:gp_flags)
+        return (entry.gp_flags.to_i & 0x1) == 0x1
+      end
+
+      false
     end
   end
 end

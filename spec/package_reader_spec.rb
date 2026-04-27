@@ -145,6 +145,20 @@ RSpec.describe XmindToJson::PackageReader do
         .to raise_error(XmindToJson::EncryptedFileError, /Encrypted XMind content is not supported/)
     end
 
+    it 'raises EncryptedFileError when gp_flags marks selected entry as encrypted' do
+      entry = Struct.new(:name, :gp_flags) do
+        def directory?
+          false
+        end
+      end.new('content.json', 0x1)
+      zip_file = instance_double(Zip::File, entries: [entry])
+      reader = described_class.new('unused')
+      allow(reader).to receive(:open_zip).and_yield(zip_file)
+
+      expect { reader.read }
+        .to raise_error(XmindToJson::EncryptedFileError, /Encrypted XMind content is not supported/)
+    end
+
     it 'raises InvalidFormatError when non-encrypted selected entry cannot be read' do
       stream = instance_double('ZipInputStream')
       allow(stream).to receive(:read).and_raise(Zip::Error, 'corrupt entry data')
@@ -153,6 +167,7 @@ RSpec.describe XmindToJson::PackageReader do
         name: 'content.json',
         directory?: false,
         encrypted?: false,
+        gp_flags: 0,
         get_input_stream: stream
       )
       zip_file = instance_double(Zip::File, entries: [entry])
