@@ -1,4 +1,21 @@
+# Ruby / Bundler local state
+/.bundle/
+/vendor/bundle/
+/pkg/
+Gemfile.lock
+
+# Built gems and generated output
 *.gem
+/tmp/
+/coverage/
+
+# Private XMind samples and local conversion output
+*.xmind
+*.xmind.json
+
+# Local editor, OS, and agent tooling state
 .DS_Store
-tmp/
-coverage/
+/.claude/
+/.spec-workflow/
+AGENTS.md
+CLAUDE.md
